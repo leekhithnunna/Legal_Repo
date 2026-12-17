@@ -1,4 +1,4 @@
-# Secure & Tamper-Proof Multilingual Legal Judgment Repository
+# Legal_Repo: Secure & Tamper-Proof Multilingual Legal Judgment Repository
 
 **Team 08 — Applied Cryptography Course Project**
 Leekhith Nunna, K. Yeseswini, Mukkheshh V
