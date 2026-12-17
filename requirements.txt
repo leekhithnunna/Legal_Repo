@@ -1,0 +1,7 @@
+cryptography>=42.0
+pillow>=11.0
+pypdf>=6.0
+click>=8.1
+numpy>=1.26
+tqdm>=4.66
+flask>=3.0

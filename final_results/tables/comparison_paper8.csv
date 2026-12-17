@@ -1,0 +1,9 @@
+aspect,Paper 8 (RSA+DES+DSA+DWT watermark),Ours
+Cipher,"DES (56-bit key, broken standard)","AES-256-GCM (authenticated encryption, 256-bit key)"
+Key management,RSA used for overall scheme; DES key management not specified,RSA-2048-OAEP key wrap; AES key never stored in the clear
+Signature,"DSA (FIPS 186, integer-based)",RSA-PSS over SHA-256 prehash; stronger padding than PKCS#1v1.5
+Concealment,DWT-based image watermarking of document content,LSB steganography in a separately generated cover image; source PDF never modified
+Dataset,Small curated sample (not publicly stated at scale),"46,581 real Indian Supreme Court judgments (JUDIS corpus)"
+Scale,Toy/prototype scale,Full corpus batch run; resumable; disk-space pre-checked
+Timing reported,Not reported per-document,"Per-document, per-tier: avg 0.169 s (1-page) → 0.851 s (3+-page)"
+Multilingual,Not addressed,"14 languages confirmed; pipeline operates on raw bytes, zero language-specific code"

@@ -1,0 +1,7 @@
+Quantity,Value
+"Source bytes of the 46,581 stored PDFs",5.470 GB
+Stego estimate per doc (batch.estimate_stego_size_bytes),"2,541 B"
+Projection without margin,5.589 GB
+Projection with 15% margin (as in batch.py),6.427 GB
+Actual (encrypted/ + stego/ file sizes),5.681 GB
+Actual / projection-with-margin,0.884

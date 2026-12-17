@@ -1,0 +1,10 @@
+Model,Intercept (s),Slopes,R²
+all: s ~ size,0.7165,5.231e-04,0.016
+all: s ~ manifest_entries,0.2296,2.348e-05,0.082
+all: s ~ size + manifest_entries,0.1736,"5.108e-04, 2.337e-05",0.097
+1-page: s ~ size,0.1655,1.424e-04,0.005
+1-page: s ~ manifest_entries,0.1631,9.485e-06,0.002
+2-page: s ~ size,0.2232,-5.310e-05,0.001
+2-page: s ~ manifest_entries,0.1420,2.513e-05,0.124
+3+-page: s ~ size,0.7898,4.533e-04,0.013
+3+-page: s ~ manifest_entries,0.2810,2.188e-05,0.052

@@ -1,0 +1,6 @@
+item,count,source
+PDFs discovered in corpus,48294,pdfs/ directory count
+Page-count failures (corrupt/empty),1713,page_count_failures.json
+In-batch processing failures,1,batch_*_report.json
+Expected stored (discovered - failures),46580,computed
+Actually stored (repo),46581,README §1 / encrypted/ count

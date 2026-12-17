@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Judgment Repository — Cryptographic Proof UI</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #161d2e;
+    --panel-border: #2a3450;
+    --text: #e8ecf4;
+    --muted: #8b96b3;
+    --accent: #4c8dff;
+    --ok: #33c37f;
+    --err: #ff5c6c;
+    --pending: #3a4460;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 24px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .subtitle { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .controls {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  input[type=text] {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    color: var(--text); padding: 8px 10px; border-radius: 6px;
+    font-family: monospace; font-size: 13px; width: 260px;
+  }
+  button {
+    background: var(--accent); color: white; border: none;
+    padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer;
+  }
+  button.secondary { background: var(--panel); border: 1px solid var(--panel-border); color: var(--text); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .tab {
+    padding: 8px 16px; border-radius: 6px 6px 0 0; cursor: pointer;
+    background: var(--panel); color: var(--muted); font-size: 13px;
+    border: 1px solid var(--panel-border); border-bottom: none;
+  }
+  .tab.active { color: var(--text); background: #1d2740; }
+  .panel {
+    background: #1d2740; border: 1px solid var(--panel-border);
+    border-radius: 0 8px 8px 8px; padding: 20px; min-height: 320px;
+  }
+  .hidden { display: none !important; }
+
+  .step {
+    display: flex; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  .step:last-child { border-bottom: none; }
+  .step-badge {
+    flex: 0 0 28px; height: 28px; border-radius: 50%;
+    background: var(--pending); color: var(--muted);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+  .step.ok .step-badge { background: var(--ok); color: #04130c; }
+  .step.error .step-badge { background: var(--err); color: #2a0508; }
+  .step.not_reached .step-badge { background: var(--pending); color: var(--muted); }
+  .step-body { flex: 1; }
+  .step-name { font-size: 14px; font-weight: 600; }
+  .step.not_reached .step-name, .step.not_reached .step-detail { color: var(--muted); font-style: italic; }
+  .step-detail {
+    font-family: monospace; font-size: 12px; color: var(--muted);
+    margin-top: 6px; line-height: 1.6; word-break: break-all;
+  }
+  .step-detail .row { margin-bottom: 2px; }
+  .step-detail .label { color: #6b7590; display: inline-block; min-width: 90px; }
+  .step-detail .full-hash { color: var(--text); }
+  .toggle-link { color: var(--accent); cursor: pointer; font-size: 11px; margin-left: 6px; }
+  .step.error .step-detail { color: var(--err); }
+
+  .result-banner {
+    margin-top: 16px; padding: 14px; border-radius: 8px;
+    font-size: 16px; font-weight: 700; text-align: center; letter-spacing: 1px;
+  }
+  .result-banner.VALID { background: rgba(51,195,127,0.15); color: var(--ok); border: 1px solid var(--ok); }
+  .result-banner.TAMPERED { background: rgba(255,92,108,0.15); color: var(--err); border: 1px solid var(--err); }
+
+  .actions { display: flex; gap: 10px; margin-top: 16px; }
+
+  .entropy-row { margin-bottom: 22px; }
+  .entropy-label { font-size: 13px; margin-bottom: 6px; color: var(--muted); }
+  .entropy-bar-track {
+    background: #0f1420; border-radius: 6px; height: 22px; overflow: hidden;
+    border: 1px solid var(--panel-border);
+  }
+  .entropy-bar-fill {
+    height: 100%; display: flex; align-items: center; padding-left: 8px;
+    font-size: 12px; font-weight: 600; color: #04130c; transition: width 0.6s ease;
+    white-space: nowrap;
+  }
+  .entropy-note {
+    margin-top: 18px; font-size: 13px; color: var(--muted); line-height: 1.6;
+    border-top: 1px solid var(--panel-border); padding-top: 14px;
+  }
+  .status-line { font-size: 12px; color: var(--muted); margin-bottom: 12px; min-height: 16px; }
+</style>
+</head>
+<body>
+
+<h1>Judgment Repository — Cryptographic Proof UI</h1>
+<div class="subtitle">Visualization layer only. Every value shown is a real return value from src/crypto, src/stego, and src/repository.py — nothing here is mocked.</div>
+
+<div class="controls">
+  <input type="text" id="docId" value="81e419e223ff4945" spellcheck="false">
+  <button id="runBtn" onclick="runRetrieve()">Run Retrieval</button>
+  <button class="secondary" onclick="checkStatus()">Check Current Status</button>
+  <span id="statusLine" class="status-line"></span>
+</div>
+
+<div class="tabs">
+  <div class="tab active" id="tabSteps" onclick="showTab('steps')">Retrieve &amp; Verify</div>
+  <div class="tab" id="tabEntropy" onclick="showTab('entropy')">Entropy Proof</div>
+</div>
+
+<div class="panel" id="panelSteps">
+  <div id="stepsList"></div>
+  <div id="resultBanner"></div>
+  <div class="actions" id="actionButtons"></div>
+</div>
+
+<div class="panel hidden" id="panelEntropy">
+  <div id="entropyContent">
+    <p style="color: var(--muted); font-size: 13px;">Click "View Entropy Proof" after running a retrieval, or click below to compute directly for the current doc_id.</p>
+    <button onclick="loadEntropy()">Compute Entropy Now</button>
+  </div>
+</div>
+
+<script>
+const STEP_NAMES = {
+  1: "Extract metadata from stego image",
+  2: "Unwrap AES key with RSA private key",
+  3: "Decrypt ciphertext (AES-256-GCM)",
+  4: "Recompute SHA-256 hash",
+  5: "Verify RSA-PSS signature",
+};
+
+function showTab(name) {
+  document.getElementById('tabSteps').classList.toggle('active', name === 'steps');
+  document.getElementById('tabEntropy').classList.toggle('active', name === 'entropy');
+  document.getElementById('panelSteps').classList.toggle('hidden', name !== 'steps');
+  document.getElementById('panelEntropy').classList.toggle('hidden', name !== 'entropy');
+}
+
+function truncateMiddle(s, keep) {
+  if (!s || s.length <= keep * 2 + 3) return s;
+  return s.slice(0, keep) + '...' + s.slice(-keep);
+}
+
+// Every server-provided string (filenames, errors echoing the typed doc_id,
+// bundle fields) goes through this before being placed into innerHTML.
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
+function fieldRow(label, value, opts) {
+  opts = opts || {};
+  if (opts.full || !value || value.length <= 50) {
+    return `<div class="row"><span class="label">${label}:</span><span class="full-hash">${esc(value)}</span></div>`;
+  }
+  const truncated = truncateMiddle(value, 20);
+  return `<div class="row"><span class="label">${label}:</span>
+    <span data-full="${esc(value)}" data-short="${esc(truncated)}">${esc(truncated)}</span>
+    <span class="toggle-link" onclick="toggleFull(this)">show full</span>
+  </div>`;
+}
+
+function toggleFull(link) {
+  const el = link.previousElementSibling;
+  const showingFull = el.textContent === el.dataset.full;
+  el.textContent = showingFull ? el.dataset.short : el.dataset.full;
+  link.textContent = showingFull ? 'show full' : 'show less';
+}
+
+function stepDetailHtml(step) {
+  if (step.status === 'not_reached') {
+    let html = '<div class="row">not reached — a prior step stopped the pipeline here, exactly as the real CLI does.</div>';
+    if (step.detail && step.detail.stored) {
+      html += fieldRow('stored doc_hash', step.detail.stored, {full: true});
+    }
+    return html;
+  }
+  if (step.status === 'error' && step.error && !step.detail) {
+    return `<div class="row">${esc(step.error)}</div>`;
+  }
+  const d = step.detail || {};
+  let html = '';
+  if (step.step === 1) {
+    html += `<div class="row">Extracted JSON bundle (${d.payload_bytes} bytes)</div>`;
+    html += fieldRow('wrapped_key', d.wrapped_key);
+    html += fieldRow('nonce', d.nonce);
+    html += fieldRow('auth_tag', d.auth_tag);
+    html += fieldRow('doc_hash', d.doc_hash, {full: true});
+    html += fieldRow('signature', d.signature);
+    html += `<div class="row"><span class="label">filename:</span>${esc(d.filename)}</div>`;
+    html += `<div class="row"><span class="label">timestamp:</span>${esc(d.timestamp)}</div>`;
+  } else if (step.step === 2) {
+    html += `<div class="row">AES-256 key recovered (${d.aes_key_bytes} bytes)</div>`;
+  } else if (step.step === 3) {
+    if (step.status === 'ok') {
+      html += `<div class="row">Decryption successful, auth tag verified. Recovered size: ${d.recovered_bytes.toLocaleString()} bytes</div>`;
+    } else {
+      html += `<div class="row">${esc(step.error)}</div>`;
+    }
+  } else if (step.step === 4) {
+    html += fieldRow('computed', d.computed, {full: true});
+    html += fieldRow('stored', d.stored, {full: true});
+    html += `<div class="row">${d.match ? '&#10003; MATCH' : '&#10007; MISMATCH'}</div>`;
+  } else if (step.step === 5) {
+    html += `<div class="row">${d.valid ? 'Signature valid' : 'Signature INVALID'}</div>`;
+  }
+  return html;
+}
+
+function renderStep(step) {
+  if (step.step === 'result') return;
+  const container = document.getElementById('stepsList');
+  const div = document.createElement('div');
+  div.className = 'step ' + step.status;
+  const badge = step.status === 'ok' ? '&#10003;' : (step.status === 'error' ? '&#10007;' : '&#8226;');
+  div.innerHTML = `
+    <div class="step-badge">${step.step === 'result' ? '' : (typeof step.step === 'number' ? step.step : '?')}</div>
+    <div class="step-body">
+      <div class="step-name">${badge} ${esc(step.name || STEP_NAMES[step.step] || '')}</div>
+      <div class="step-detail">${stepDetailHtml(step)}</div>
+    </div>`;
+  container.appendChild(div);
+}
+
+function renderResult(step) {
+  const banner = document.getElementById('resultBanner');
+  banner.className = 'result-banner ' + step.status;
+  banner.textContent = 'RESULT: ' + (step.status === 'VALID' ? '✅ VALID' : '❌ TAMPERED');
+
+  const actions = document.getElementById('actionButtons');
+  actions.innerHTML = '';
+  if (step.status === 'VALID') {
+    const btn1 = document.createElement('button');
+    btn1.textContent = 'View Recovered PDF';
+    btn1.onclick = () => window.open('/api/recovered_pdf/' + encodeURIComponent(currentDocId()), '_blank');
+    actions.appendChild(btn1);
+  }
+  const btn2 = document.createElement('button');
+  btn2.className = 'secondary';
+  btn2.textContent = 'View Entropy Proof';
+  btn2.onclick = () => { showTab('entropy'); loadEntropy(); };
+  actions.appendChild(btn2);
+}
+
+function currentDocId() {
+  return document.getElementById('docId').value.trim();
+}
+
+function runRetrieve() {
+  const docId = currentDocId();
+  if (!docId) return;
+  document.getElementById('stepsList').innerHTML = '';
+  document.getElementById('resultBanner').className = '';
+  document.getElementById('resultBanner').textContent = '';
+  document.getElementById('actionButtons').innerHTML = '';
+  document.getElementById('runBtn').disabled = true;
+  document.getElementById('statusLine').textContent = 'Running real retrieve pipeline...';
+
+  const es = new EventSource('/api/retrieve_steps/' + encodeURIComponent(docId));
+  es.onmessage = (evt) => {
+    const step = JSON.parse(evt.data);
+    if (step.step === 'result') {
+      renderResult(step);
+      document.getElementById('statusLine').textContent = '';
+      document.getElementById('runBtn').disabled = false;
+      es.close();
+    } else {
+      renderStep(step);
+    }
+  };
+  es.onerror = () => {
+    document.getElementById('statusLine').textContent = 'Stream closed.';
+    document.getElementById('runBtn').disabled = false;
+    es.close();
+  };
+}
+
+async function checkStatus() {
+  const docId = currentDocId();
+  if (!docId) return;
+  const res = await fetch('/api/tamper_status/' + encodeURIComponent(docId));
+  const data = await res.json();
+  if (data.error) {
+    document.getElementById('statusLine').textContent = data.error;
+    return;
+  }
+  document.getElementById('statusLine').textContent =
+    `Current real status: ${data.valid ? 'VALID' : 'TAMPERED'} (hash_match=${data.hash_match}, signature_valid=${data.signature_valid})`;
+}
+
+function entropyBar(label, entropyData) {
+  if (!entropyData) {
+    return `<div class="entropy-row"><div class="entropy-label">${label}: file not found</div></div>`;
+  }
+  const pct = Math.min(100, (entropyData.entropy / 8.0) * 100);
+  const color = entropyData.entropy > 7.5 ? 'var(--ok)' : (entropyData.entropy > 6.8 ? '#e0b23a' : 'var(--accent)');
+  return `
+    <div class="entropy-row">
+      <div class="entropy-label">${label} — ${entropyData.entropy.toFixed(4)} bits/byte (${entropyData.bytes.toLocaleString()} bytes)</div>
+      <div class="entropy-bar-track">
+        <div class="entropy-bar-fill" style="width:${pct}%; background:${color};"></div>
+      </div>
+    </div>`;
+}
+
+async function loadEntropy() {
+  const docId = currentDocId();
+  if (!docId) return;
+  const content = document.getElementById('entropyContent');
+  content.innerHTML = '<p style="color: var(--muted); font-size: 13px;">Computing Shannon entropy from real file bytes...</p>';
+  const res = await fetch('/api/entropy/' + encodeURIComponent(docId));
+  const data = await res.json();
+  if (data.error) {
+    content.innerHTML = `<p style="color: var(--err);">${esc(data.error)}</p>`;
+    return;
+  }
+  content.innerHTML = `
+    <div style="font-size:13px; color: var(--muted); margin-bottom: 16px;">doc_id: ${esc(data.doc_id)} — ${esc(data.filename)}</div>
+    ${entropyBar('Original PDF', data.original)}
+    ${entropyBar('Encrypted (.enc)', data.encrypted)}
+    ${entropyBar('Stego image (.png)', data.stego)}
+    <div class="entropy-row">
+      <div class="entropy-label">Theoretical maximum — ${data.theoretical_max.toFixed(4)} bits/byte</div>
+      <div class="entropy-bar-track"><div class="entropy-bar-fill" style="width:100%; background:#555f80;"></div></div>
+    </div>
+    <div class="entropy-note">
+      Shannon entropy measures how close a byte sequence is to uniform randomness (max 8.0 bits/byte for 256 possible byte values).
+      The original document has structure — repeated bytes, whitespace, ASCII text runs — giving it meaningfully lower entropy.
+      The encrypted file's bytes are statistically close to random noise, which is a mathematical property of AES-256-GCM, not a
+      visual or claimed one. The stego image reads as ordinary image data overall, since the hidden payload occupies only the
+      least-significant bit of each channel — a tiny fraction of the file's total entropy.
+    </div>`;
+}
+</script>
+
+</body>
+</html>

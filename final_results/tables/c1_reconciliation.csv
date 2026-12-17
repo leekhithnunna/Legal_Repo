@@ -1,0 +1,11 @@
+Quantity,Value
+PDFs discovered in pdfs/,"48,294"
+Page-count failures (page_count_failures.json),"1,713"
+Expected to store (discovered - failures),"46,581"
+Entries in manifest.json,"46,581"
+Unique filenames in manifest.json,"46,581"
+Sum of 'processed' in batch reports,"46,580"
+Store-stage failures in batch reports,1
+Failed file present in manifest (doc 0aa71124dd5b4f05),yes
+Manifest docs not listed in any report,1
+PDFs neither stored nor in failure log,0
